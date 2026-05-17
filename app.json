@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "AURA",
+    "slug": "aura",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "aura",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aura.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "AURA uses the microphone to send voice commands to your robot.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.aura.app",
+      "permissions": [
+        "RECORD_AUDIO",
+        "INTERNET"
+      ],
+      "usesCleartextTraffic": true
+    },
+    "plugins": [
+      [
+        "expo-av",
+        {
+          "microphonePermission": "AURA uses the microphone to send voice commands to your robot."
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ]
+  }
+}
