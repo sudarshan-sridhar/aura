@@ -44,3 +44,8 @@ design/
 
 # Cache
 .cache/
+
+.pwtmp/
+.pwtmp2/
+.pwtmp3/
+_stream_test.bin
