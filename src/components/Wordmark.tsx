@@ -1,4 +1,4 @@
-// AURA wordmark — spaced uppercase. Used in TopBar center and Drawer header.
+// Symbion wordmark — spaced uppercase. Used in TopBar center and Drawer header.
 
 import React from 'react';
 import { Text } from 'react-native';
@@ -15,11 +15,11 @@ export const Wordmark: React.FC<Props> = ({ size = 14, color = colors.text }) =>
       fontSize: size,
       fontWeight: '600',
       color,
-      letterSpacing: size * 0.32,
-      paddingLeft: size * 0.32,
+      letterSpacing: size * 0.22,
+      paddingLeft: size * 0.22,
     }}
   >
-    AURA
+    SYMBION
   </Text>
 );
 

@@ -11,7 +11,7 @@ import { colors, mono, radii } from '../theme/tokens';
 import { TopBar } from '../components/TopBar';
 import { StatusPill } from '../components/StatusPill';
 import { Ico } from '../components/icons/Ico';
-import { getHealth } from '../api/health';
+import { getHealth } from '../api/symbion';
 import { usePiStore } from '../store/piStore';
 import { useSettingsStore } from '../store/settingsStore';
 
@@ -35,6 +35,9 @@ export const SettingsScreen: React.FC = () => {
   const [testing, setTesting] = useState(false);
   const [editing, setEditing] = useState<EditField>(null);
   const [editValue, setEditValue] = useState('');
+
+  const nomaReachable = lastHealth?.robots?.noma?.reachable ?? false;
+  const nyxReachable = lastHealth?.robots?.nyx?.reachable ?? false;
 
   useEffect(() => { void hydrate(); }, [hydrate]);
   useEffect(() => { setDraft(piUrl); }, [piUrl]);
@@ -61,7 +64,7 @@ export const SettingsScreen: React.FC = () => {
       const h = await getHealth();
       const dur = Date.now() - start;
       setLatency(dur);
-      setHealth(h.status === 'ok' ? 'online' : 'offline', { status: h.status });
+      setHealth(h.ok ? 'online' : 'offline', h);
     } catch (e) {
       setHealth('offline', null);
       Alert.alert('Connection test failed', e instanceof Error ? e.message : String(e));
@@ -85,7 +88,7 @@ export const SettingsScreen: React.FC = () => {
         <Section title="Connection">
           <View style={[styles.row, styles.lastRow, { alignItems: 'flex-start', paddingTop: 16 }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowKicker}>PI SERVER URL</Text>
+              <Text style={styles.rowKicker}>ORCHESTRATOR URL</Text>
               <View style={styles.urlRow}>
                 <TextInput
                   value={draft}
@@ -94,7 +97,7 @@ export const SettingsScreen: React.FC = () => {
                   autoCorrect={false}
                   style={styles.urlInput}
                   selectionColor={colors.teal}
-                  placeholder="http://frankie.local:8000"
+                  placeholder="http://10.175.2.103:8000"
                   placeholderTextColor={colors.faint}
                 />
                 <Pressable
@@ -108,8 +111,8 @@ export const SettingsScreen: React.FC = () => {
               <View style={styles.testStatus}>
                 <StatusPill status={health === 'online' ? 'Online' : 'Offline'} />
                 <Text style={styles.testLatency}>
-                  {latency != null ? `${latency} ms` : '—'}
-                  {lastHealth?.status ? ` · ${lastHealth.status}` : ''}
+                  {latency != null ? `${latency} ms` : '-'}
+                  {lastHealth?.mode ? ` · ${lastHealth.mode}` : ''}
                 </Text>
               </View>
             </View>
@@ -117,22 +120,30 @@ export const SettingsScreen: React.FC = () => {
         </Section>
 
         <Section title="Connected robots">
+          <View style={styles.row}>
+            <View style={styles.armTile}>
+              <Ico name="armSigil" size={18} color={colors.teal} stroke={1.5} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowLabel}>Noma</Text>
+              <Text style={styles.rowSub}>Rolling arm · MasterPi · {nomaReachable ? 'reachable' : 'offline'}</Text>
+            </View>
+          </View>
           <View style={[styles.row, styles.lastRow, { alignItems: 'center' }]}>
             <View style={styles.armTile}>
               <Ico name="armSigil" size={18} color={colors.teal} stroke={1.5} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Frankie</Text>
-              <Text style={styles.rowSub}>fw 1.4.2 · calibrated 4d ago · last seen 32s</Text>
+              <Text style={styles.rowLabel}>Nyxie</Text>
+              <Text style={styles.rowSub}>Walking hexapod · Freenove · {nyxReachable ? 'reachable' : 'offline'}</Text>
             </View>
-            <Ico name="chevR" size={16} color={colors.faint} />
           </View>
         </Section>
 
         <Section title="App">
           <RowToggle label="Dark theme" locked value />
           <RowToggle label="Haptics" value={haptics} onChange={(v) => { void setHaptics(v); }} />
-          <RowText label="Version" value="1.4.2 (build 1042)" last />
+          <RowText label="Version" value="Symbion 0.1.0" last />
         </Section>
 
         <Section title="About">
@@ -141,7 +152,7 @@ export const SettingsScreen: React.FC = () => {
           <RowText label="Privacy" value="" last />
         </Section>
 
-        <Text style={styles.foot}>AURA · Autonomous Unified Robotic Actions</Text>
+        <Text style={styles.foot}>Symbion · Two robots, one brain</Text>
       </ScrollView>
 
       <Modal

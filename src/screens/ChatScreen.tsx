@@ -1,5 +1,8 @@
-// CHAT — per-robot session, pushed. Header / camera preview / conversation /
-// composer. Voice via Whisper on hold-to-record. E-stop FAB bottom-right.
+// COMMAND — per-robot command console, pushed. Header / camera preview /
+// conversation / composer. Sends natural language to POST /api/command and
+// renders the brain's plan (reasoning, robot, action, speech). Voice via
+// hold-to-record (best effort; falls through if the orchestrator lacks STT).
+// E-stop FAB bottom-right.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -14,8 +17,7 @@ import { colors, mono, radii } from '../theme/tokens';
 import { Ico } from '../components/icons/Ico';
 import { CameraView } from '../components/CameraView';
 import { EStopFab } from '../components/EStopFab';
-import { sendCommand, getSession } from '../api/chat';
-import { setMode } from '../api/health';
+import { sendCommand, getHealth, type CommandPlan, type RobotId } from '../api/symbion';
 import { transcribe } from '../api/voice';
 import { useChatStore, type ChatMessage } from '../store/chatStore';
 import type { RootStackParamList } from '../navigation/RootNavigator';
@@ -25,28 +27,26 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
 const newId = (): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Module-level stable reference so the selector below doesn't return a new
-// [] on every render — React's useSyncExternalStore treats that as a change
-// and re-renders forever.
+// [] on every render — useSyncExternalStore treats that as a change.
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
 const STARTERS = [
-  { icon: 'cube' as const, text: 'Find me the defective part' },
-  { icon: 'tool' as const, text: 'Hand me the M6 hex key' },
-  { icon: 'sparkle' as const, text: 'What is on the bench right now?' },
-  { icon: 'pin' as const, text: 'Pick up the red cube' },
+  { icon: 'pin' as const, text: 'Find the duck and rescue it' },
+  { icon: 'sparkle' as const, text: 'What do you see right now?' },
+  { icon: 'cube' as const, text: 'Pick up the object in front of you' },
+  { icon: 'tool' as const, text: 'Wave hello' },
 ];
 
 export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
-  const robotName = route.params?.robotName ?? 'Frankie';
-  const incomingSessionId = route.params?.sessionId;
+  const robotName = route.params?.robotName ?? 'Noma';
+  const robotId: RobotId = robotName.toLowerCase().startsWith('nyx') ? 'nyx' : 'noma';
   const starter = route.params?.starter;
 
-  const sessionRef = useRef<string>(incomingSessionId ?? `s-${Date.now().toString(36)}`);
+  const sessionRef = useRef<string>(`s-${robotId}`);
   const sessionId = sessionRef.current;
 
   const messages = useChatStore((s) => s.messagesBySession[sessionId] ?? EMPTY_MESSAGES);
   const appendMessage = useChatStore((s) => s.appendMessage);
-  const setMessages = useChatStore((s) => s.setMessages);
   const draft = useChatStore((s) => s.draft);
   const setDraft = useChatStore((s) => s.setDraft);
   const isSending = useChatStore((s) => s.isSending);
@@ -57,32 +57,23 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   const recordingRef = useRef<Audio.Recording | null>(null);
   const scrollRef = useRef<ScrollView | null>(null);
   const [camOn, setCamOn] = useState(true);
+  const [camLive, setCamLive] = useState(false);
   const [composerHeight, setComposerHeight] = useState(44);
 
   useEffect(() => {
     navigation.setOptions({ headerShown: false });
   }, [navigation]);
 
-  // Enter free mode on mount; load existing session messages if given.
+  // Seed the composer from a starter prompt, and check whether this robot's
+  // camera is reachable so we do not spin a dead WebView. Only Noma has a
+  // working camera — Nyxie's onboard feed is dead, so force it offline.
   useEffect(() => {
-    setMode('free').catch(() => undefined);
-    if (incomingSessionId) {
-      getSession(incomingSessionId)
-        .then((r) => {
-          const msgs: ChatMessage[] = (r.messages ?? []).map((m) => ({
-            id: String(m.id),
-            role: m.role,
-            text: m.content,
-            modelUsed: m.model_used ?? undefined,
-            timestamp: Date.parse(m.created_at) || Date.now(),
-          }));
-          setMessages(sessionId, msgs);
-        })
-        .catch(() => undefined);
-    }
-    // Auto-seed the composer with the starter prompt if pushed from FeatureDetail.
     if (starter) setDraft(starter);
-  }, [incomingSessionId, setMessages, sessionId, starter, setDraft]);
+    if (robotId !== 'noma') { setCamLive(false); return; }
+    getHealth()
+      .then((h) => setCamLive(h.robots?.noma?.reachable ?? false))
+      .catch(() => setCamLive(false));
+  }, [starter, setDraft, robotId]);
 
   useEffect(() => {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
@@ -99,20 +90,22 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     if (!trimmed || isSending) return;
     setDraft('');
     setSending(true);
-    const userMsg: ChatMessage = { id: newId(), role: 'user', text: trimmed, timestamp: Date.now() };
-    appendMessage(sessionId, userMsg);
+    appendMessage(sessionId, { id: newId(), role: 'user', text: trimmed, timestamp: Date.now() });
     try {
-      const res = await sendCommand(trimmed, sessionId);
-      const model = (res.next_state?.model_used as string | undefined) ?? 'Granite';
-      const botMsg: ChatMessage = {
+      const res = await sendCommand(trimmed, { robot: robotId });
+      const plan: CommandPlan | undefined = res.result?.plan;
+      const speech = plan?.speech ?? 'Plan received.';
+      const model = plan?._model ?? plan?._provider ?? res.llm ?? undefined;
+      appendMessage(sessionId, {
         id: newId(),
         role: 'assistant',
-        text: res.spoken,
+        text: speech,
         modelUsed: model,
+        robot: plan?.robot,
+        plan,
         timestamp: Date.now(),
-      };
-      appendMessage(sessionId, botMsg);
-      speakReply(res.spoken);
+      });
+      speakReply(speech);
     } catch (e) {
       appendMessage(sessionId, {
         id: newId(),
@@ -123,7 +116,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     } finally {
       setSending(false);
     }
-  }, [appendMessage, isSending, sessionId, setDraft, setSending, speakReply]);
+  }, [appendMessage, isSending, sessionId, setDraft, setSending, speakReply, robotId]);
 
   const startRecording = useCallback(async () => {
     try {
@@ -151,7 +144,6 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
       setRecording(false);
       if (!uri) return;
       const { transcript } = await transcribe(uri);
-      // Per spec: drop transcript into composer, do NOT auto-send.
       if (transcript) setDraft(transcript);
     } catch (e) {
       console.warn('record stop failed', e);
@@ -163,7 +155,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
     if (m.role !== 'assistant') return;
     Alert.alert(
       'Replay',
-      'Play this reply with Frankie\'s voice?',
+      'Play this reply aloud?',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Replay', onPress: () => speakReply(m.text) },
@@ -179,8 +171,8 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
         </Pressable>
         <View style={styles.headerCenter}>
           <Text style={styles.headerName}>{robotName}</Text>
-          <View style={styles.headerDot} />
-          <Text style={styles.headerSub}>online</Text>
+          <View style={[styles.headerDot, { backgroundColor: camLive ? colors.green : colors.muted }]} />
+          <Text style={styles.headerSub}>{camLive ? 'online' : 'offline'}</Text>
         </View>
         <Pressable onPress={() => setCamOn((v) => !v)} style={styles.camChip}>
           <Ico name="camera" size={13} color={colors.teal} stroke={1.7} />
@@ -190,11 +182,7 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
 
       {camOn ? (
         <View style={styles.camPreview}>
-          <CameraView />
-          <View style={styles.camPreviewPill}>
-            <View style={styles.camPreviewDot} />
-            <Text style={styles.camPreviewText}>Tap to expand</Text>
-          </View>
+          <CameraView robot={robotId} available={camLive} rounded={false} style={{ flex: 1 }} />
         </View>
       ) : null}
 
@@ -241,11 +229,14 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
                   ]}
                 >
                   <Text style={styles.bubbleText}>{m.text}</Text>
+                  {m.plan ? <PlanCard plan={m.plan} /> : null}
                 </View>
-                {m.role === 'assistant' && m.modelUsed ? (
+                {m.role === 'assistant' && (m.modelUsed || m.robot) ? (
                   <View style={styles.modelBadge}>
                     <View style={styles.modelDot} />
-                    <Text style={styles.modelText}>{m.modelUsed}</Text>
+                    <Text style={styles.modelText}>
+                      {[m.robot, m.modelUsed].filter(Boolean).join(' · ')}
+                    </Text>
                   </View>
                 ) : null}
               </Pressable>
@@ -258,13 +249,13 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
             {isRecording ? (
               <View style={styles.recordingInline}>
                 <View style={styles.recDot} />
-                <Text style={styles.recText}>00:03 · listening</Text>
+                <Text style={styles.recText}>listening</Text>
               </View>
             ) : (
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
-                placeholder="Tell Frankie what to do"
+                placeholder={`Tell ${robotName} what to do`}
                 placeholderTextColor={colors.muted}
                 style={[styles.input, { height: Math.min(120, Math.max(44, composerHeight)) }]}
                 multiline
@@ -298,6 +289,21 @@ export const ChatScreen: React.FC<Props> = ({ route, navigation }) => {
   );
 };
 
+const PlanCard: React.FC<{ plan: CommandPlan }> = ({ plan }) => (
+  <View style={styles.plan}>
+    {plan.reasoning ? (
+      <>
+        <Text style={styles.planKicker}>REASONING</Text>
+        <Text style={styles.planText}>{plan.reasoning}</Text>
+      </>
+    ) : null}
+    <View style={styles.planMeta}>
+      {plan.robot ? <Text style={styles.planTag}>{`robot: ${plan.robot}`}</Text> : null}
+      {plan.action ? <Text style={styles.planTag}>{`action: ${plan.action}`}</Text> : null}
+    </View>
+  </View>
+);
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: {
@@ -325,21 +331,11 @@ const styles = StyleSheet.create({
   camChipText: { color: colors.text, fontSize: 12 },
 
   camPreview: {
-    height: 120, marginHorizontal: 16, marginTop: 12, marginBottom: 4,
+    height: 150, marginHorizontal: 16, marginTop: 12, marginBottom: 4,
     borderRadius: radii.rCard,
     overflow: 'hidden',
     borderWidth: 1, borderColor: colors.hairline,
   },
-  camPreviewPill: {
-    position: 'absolute', top: 8, left: 8,
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 8, paddingVertical: 3,
-    backgroundColor: 'rgba(15,17,21,0.7)',
-    borderWidth: 1, borderColor: colors.hairlineStrong,
-    borderRadius: radii.rPill,
-  },
-  camPreviewDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.green },
-  camPreviewText: { color: colors.text, fontSize: 11, fontWeight: '500' },
 
   startKicker: {
     color: colors.muted, fontSize: 12,
@@ -359,7 +355,7 @@ const styles = StyleSheet.create({
 
   bubbleRow: { marginBottom: 10, flexDirection: 'column' },
   bubble: {
-    maxWidth: '78%',
+    maxWidth: '86%',
     paddingHorizontal: 14, paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
@@ -377,6 +373,19 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
   },
   bubbleText: { color: colors.text, fontSize: 15, lineHeight: 21 },
+
+  plan: {
+    marginTop: 10, paddingTop: 10,
+    borderTopWidth: 1, borderTopColor: colors.hairline,
+  },
+  planKicker: {
+    color: colors.muted, fontSize: 10, letterSpacing: 1.6,
+    textTransform: 'uppercase', fontWeight: '500', marginBottom: 4,
+  },
+  planText: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  planMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  planTag: { color: colors.teal, fontFamily: mono, fontSize: 11 },
+
   modelBadge: {
     flexDirection: 'row', alignItems: 'center',
     marginTop: 4, marginLeft: 2,

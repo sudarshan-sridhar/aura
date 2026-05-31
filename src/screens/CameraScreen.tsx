@@ -1,218 +1,99 @@
-// CAMERA — full-bleed MJPEG stream via WebView + floating controls.
-// Recalibrate · Snapshot · Pin (teal). E-stop FAB bottom-right.
-// Long-press anywhere drops a teal pin marker (held briefly).
+// CAMERA — Noma streams a live MJPEG feed via WebView. Nyxie's onboard camera
+// is dead, so its tile always renders the "camera offline" placeholder.
+// E-stop FAB bottom-right. Polls /health to know when Noma's feed is live.
 
 import React, { useCallback, useState } from 'react';
-import {
-  Alert, Pressable, StyleSheet, Text, View, type GestureResponderEvent,
-} from 'react-native';
-import { WebView } from 'react-native-webview';
-import * as FileSystem from 'expo-file-system';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { colors, radii } from '../theme/tokens';
-import { Ico, type IcoName } from '../components/icons/Ico';
+import { TopBar } from '../components/TopBar';
+import { CameraView } from '../components/CameraView';
 import { EStopFab } from '../components/EStopFab';
-import { buildStreamUrl } from '../api/client';
-import { recalibrate } from '../api/health';
+import { getHealth, type HealthResponse } from '../api/symbion';
 
 export const CameraScreen: React.FC = () => {
-  const [pin, setPin] = useState<{ x: number; y: number } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [online, setOnline] = useState(true);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
 
-  const streamUrl = buildStreamUrl('/api/camera/stream');
-
-  const onRecalibrate = useCallback(async () => {
-    setBusy(true);
-    try {
-      await recalibrate();
-      Alert.alert('Recalibration', 'Workspace recalibration started.');
-    } catch (e) {
-      Alert.alert('Recalibration failed', e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+  const refresh = useCallback(async () => {
+    // Keep the last good health on a transient miss so the feed doesn't
+    // flicker to "offline" during a slow poll or an orchestrator restart.
+    try { setHealth(await getHealth()); }
+    catch { /* keep previous */ }
   }, []);
 
-  const onSnapshot = useCallback(async () => {
-    // The Pi backend exposes a single-frame endpoint at /api/camera/frame.
-    const url = buildStreamUrl('/api/camera/frame');
-    try {
-      const target = `${FileSystem.cacheDirectory ?? ''}aura-snap-${Date.now()}.jpg`;
-      await FileSystem.downloadAsync(url, target);
-      Alert.alert('Snapshot saved', target);
-    } catch (e) {
-      Alert.alert('Snapshot failed', e instanceof Error ? e.message : String(e));
-    }
-  }, []);
+  useFocusEffect(useCallback(() => {
+    void refresh();
+    const id = setInterval(refresh, 6000);
+    return () => clearInterval(id);
+  }, [refresh]));
 
-  const onPin = useCallback(() => {
-    // Drop a centered pin (the long-press path drops one at the touch location).
-    setPin({ x: -1, y: -1 });
-    setTimeout(() => setPin(null), 3500);
-  }, []);
-
-  const onFeedLongPress = useCallback((evt: GestureResponderEvent) => {
-    const { locationX, locationY } = evt.nativeEvent;
-    setPin({ x: locationX, y: locationY });
-    setTimeout(() => setPin(null), 3500);
-  }, []);
-
-  const html = `<!doctype html><html><head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-    <style>html,body{margin:0;padding:0;background:#070a0d;height:100%;overflow:hidden}
-      img{width:100%;height:100%;object-fit:cover;display:block}
-    </style>
-  </head><body><img src="${streamUrl}" onerror="window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('err')" alt="Frankie"></body></html>`;
-
-  const pinIsCenter = pin && pin.x < 0;
+  const nomaUp = health?.robots?.noma?.reachable ?? false;
+  // Nyxie's onboard camera is dead — never attempt its stream.
+  const nyxUp = false;
 
   return (
-    <View style={styles.host}>
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        delayLongPress={420}
-        onLongPress={onFeedLongPress}
-      >
-        <WebView
-          source={{ html, baseUrl: streamUrl }}
-          style={styles.web}
-          scrollEnabled={false}
-          javaScriptEnabled={false}
-          domStorageEnabled={false}
-          originWhitelist={['*']}
-          onMessage={(e) => { if (e.nativeEvent.data === 'err') setOnline(false); }}
-        />
-      </Pressable>
+    <SafeAreaView edges={['top']} style={styles.safe}>
+      <TopBar />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.kicker}>LIVE CAMERAS</Text>
+        <Text style={styles.display}>What each robot sees</Text>
 
-      <View style={styles.livePillWrap}>
-        <View style={styles.livePill}>
-          <View style={[styles.liveDot, { backgroundColor: online ? colors.green : colors.muted }]} />
-          <Text style={styles.liveText}>Camera · {online ? 'live' : 'offline'}</Text>
-        </View>
-      </View>
+        <Feed name="Noma" sub="Rolling arm" live={nomaUp}>
+          <CameraView robot="noma" available={nomaUp} rounded style={styles.cam} />
+        </Feed>
 
-      {pin ? (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.pin,
-            pinIsCenter
-              ? { left: '50%', top: '50%' }
-              : { left: pin.x, top: pin.y },
-          ]}
-        >
-          <View style={styles.pinPill}>
-            <Text style={styles.pinPillCaret}>›</Text>
-            <Text style={styles.pinPillText}>Frankie, what is this?</Text>
-          </View>
-          <View style={styles.pinDotRing} />
-          <View style={styles.pinDot} />
-        </View>
-      ) : null}
-
-      <View style={styles.controls}>
-        <FloatingBtn icon="recal" label="Recalibrate" onPress={onRecalibrate} disabled={busy} />
-        <FloatingBtn icon="snapshot" label="Snapshot" onPress={onSnapshot} />
-        <FloatingBtn icon="pin" label="Pin" teal onPress={onPin} />
-      </View>
-      <Text style={styles.hint}>Long-press the feed to drop a pin</Text>
-
+        <Feed name="Nyxie" sub="Walking hexapod" live={nyxUp}>
+          <CameraView robot="nyx" available={nyxUp} rounded style={styles.cam} />
+        </Feed>
+      </ScrollView>
       <EStopFab />
-    </View>
+    </SafeAreaView>
   );
 };
 
-interface FBProps {
-  icon: IcoName;
-  label: string;
-  teal?: boolean;
-  onPress?: () => void;
-  disabled?: boolean;
-}
-
-const FloatingBtn: React.FC<FBProps> = ({ icon, label, teal = false, onPress, disabled = false }) => (
-  <Pressable
-    onPress={onPress}
-    disabled={disabled}
-    style={({ pressed }) => [
-      { alignItems: 'center', opacity: pressed ? 0.9 : 1 },
-      disabled && { opacity: 0.4 },
-    ]}
-  >
-    <View
-      style={[
-        styles.fb,
-        {
-          backgroundColor: teal ? 'rgba(77,208,225,0.16)' : 'rgba(26,29,36,0.72)',
-          borderColor: teal ? colors.tealEdge : 'rgba(232,234,237,0.10)',
-        },
-      ]}
-    >
-      <Ico name={icon} size={24} color={teal ? colors.teal : colors.text} stroke={1.8} />
+const Feed: React.FC<{ name: string; sub: string; live: boolean; children: React.ReactNode }> = ({
+  name, sub, live, children,
+}) => (
+  <View style={styles.block}>
+    <View style={styles.head}>
+      <Text style={styles.feedName}>{name}</Text>
+      <Text style={styles.feedSub}>{sub}</Text>
+      <View style={{ flex: 1 }} />
+      <View style={styles.livePill}>
+        <View style={[styles.liveDot, { backgroundColor: live ? colors.green : colors.muted }]} />
+        <Text style={styles.liveText}>{live ? 'live' : 'offline'}</Text>
+      </View>
     </View>
-    <Text style={[styles.fbLabel, { color: teal ? colors.teal : colors.text }]}>{label}</Text>
-  </Pressable>
+    {children}
+  </View>
 );
 
 const styles = StyleSheet.create({
-  host: { flex: 1, backgroundColor: '#070a0d' },
-  web: { flex: 1, backgroundColor: '#070a0d' },
-
-  livePillWrap: { position: 'absolute', top: 56, left: 16, zIndex: 10 },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 },
+  kicker: {
+    fontSize: 12, lineHeight: 16, letterSpacing: 1.7,
+    textTransform: 'uppercase', color: colors.muted, fontWeight: '500', marginBottom: 8,
+  },
+  display: {
+    fontSize: 28, lineHeight: 34, fontWeight: '600',
+    color: colors.text, letterSpacing: -0.5, marginBottom: 22,
+  },
+  block: { marginBottom: 20 },
+  head: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  feedName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  feedSub: { color: colors.muted, fontSize: 13, marginLeft: 8 },
   livePill: {
     flexDirection: 'row', alignItems: 'center',
-    paddingLeft: 8, paddingRight: 10, paddingVertical: 5,
+    paddingLeft: 8, paddingRight: 10, paddingVertical: 4,
     borderRadius: radii.rPill,
-    backgroundColor: 'rgba(15,17,21,0.7)',
-    borderWidth: 1, borderColor: colors.hairlineStrong,
+    backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.hairline,
   },
-  liveDot: { width: 6, height: 6, borderRadius: 3, marginRight: 7 },
+  liveDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
   liveText: { color: colors.text, fontSize: 12, fontWeight: '500' },
-
-  controls: {
-    position: 'absolute',
-    bottom: 110,
-    left: 16,
-    right: 92,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    zIndex: 10,
-  },
-  fb: {
-    width: 60, height: 60, borderRadius: 30,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1,
-  },
-  fbLabel: { fontSize: 11, fontWeight: '500', marginTop: 6 },
-  hint: {
-    position: 'absolute', bottom: 84, left: 0, right: 0,
-    textAlign: 'center',
-    color: 'rgba(232,234,237,0.5)', fontSize: 12,
-  },
-
-  pin: { position: 'absolute', zIndex: 12 },
-  pinPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14, paddingVertical: 9,
-    backgroundColor: 'rgba(15,17,21,0.92)',
-    borderRadius: radii.rPill,
-    borderWidth: 1, borderColor: colors.tealEdge,
-    transform: [{ translateX: -120 }, { translateY: -50 }],
-  },
-  pinPillCaret: { color: colors.teal, marginRight: 6 },
-  pinPillText: { color: colors.text, fontSize: 13, fontWeight: '500' },
-  pinDot: {
-    width: 14, height: 14, borderRadius: 7,
-    backgroundColor: colors.teal,
-    borderWidth: 3, borderColor: '#0a1416',
-    marginTop: 2, marginLeft: -7,
-  },
-  pinDotRing: {
-    width: 34, height: 34, borderRadius: 17,
-    position: 'absolute', top: -8, left: -17,
-    borderWidth: 1.5, borderColor: colors.teal, opacity: 0.5,
-  },
+  cam: { width: '100%', aspectRatio: 4 / 3 },
 });
 
 export default CameraScreen;

@@ -39,9 +39,9 @@ export const SessionsEmpty: React.FC<Props> = ({ onStart }) => (
       <Circle cx={78} cy={44} r={2.8} fill="rgba(232,234,237,0.30)" />
     </Svg>
     <Text style={styles.title}>No sessions yet</Text>
-    <Text style={styles.body}>Frankie keeps the last 200 conversations here, per robot.</Text>
+    <Text style={styles.body}>Symbion keeps the last 200 conversations here, per robot.</Text>
     <View style={{ marginTop: 22 }}>
-      <Btn variant="primary" icon="plus" onPress={onStart}>Start your first session with Frankie</Btn>
+      <Btn variant="primary" icon="plus" onPress={onStart}>Start your first session</Btn>
     </View>
   </View>
 );

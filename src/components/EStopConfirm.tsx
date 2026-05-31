@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, shadow } from '../theme/tokens';
 import { Ico } from './icons/Ico';
-import { estop } from '../api/arm';
+import { estop } from '../api/symbion';
 
 interface Props {
   visible: boolean;
@@ -49,9 +49,9 @@ export const EStopConfirm: React.FC<Props> = ({ visible, onDismiss }) => {
           <View style={styles.disc}>
             <Ico name="estop" size={36} color={colors.red} stroke={1.6} />
           </View>
-          <Text style={styles.title}>Stop Frankie?</Text>
+          <Text style={styles.title}>Emergency stop?</Text>
           <Text style={styles.body}>
-            Cuts power to the servos and aborts any running plan. Use this if motion looks unsafe.
+            Halts both robots and aborts any running plan. Use this if motion looks unsafe.
           </Text>
           {err ? <Text style={styles.err}>{err}</Text> : null}
           <Pressable

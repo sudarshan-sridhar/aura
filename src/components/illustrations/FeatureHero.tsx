@@ -1,5 +1,4 @@
 // Feature detail hero illustrations. 16:9 iso scene per feature id.
-// Ports the Defect / Toolship / Free scenes from aura-screen-features.jsx.
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -140,7 +139,7 @@ export const FeatureHero: React.FC<Props> = ({ id, title }) => (
     <Text style={styles.kicker}>{id.toUpperCase()} · 16:9</Text>
     <View style={styles.tag}>
       <View style={styles.tagDot} />
-      <Text style={styles.tagText}>Frankie · {title}</Text>
+      <Text style={styles.tagText}>Symbion · {title}</Text>
     </View>
   </View>
 );

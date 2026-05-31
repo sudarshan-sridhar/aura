@@ -26,10 +26,10 @@ export const AddRobotSheet: React.FC<Props> = ({ visible, onDismiss }) => (
       <View style={styles.sheet}>
         <View style={styles.grab} />
         <Text style={styles.kicker}>PAIR A ROBOT</Text>
-        <Text style={styles.title}>One robot for now</Text>
+        <Text style={styles.title}>Two robots, one brain</Text>
         <Text style={styles.body}>
-          AURA is designed for a fleet. Wi-Fi and Bluetooth pairing arrive with firmware 2.0 in Q3.
-          Frankie is the first supported model.
+          Symbion ships with Noma and Nyxie paired. Wi-Fi and Bluetooth pairing for new
+          robots arrives in a later firmware update.
         </Text>
         <View style={styles.cardsRow}>
           <Card style={styles.infoCard} padding={14}>

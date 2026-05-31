@@ -4,9 +4,8 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// v2: bumped to drop the old "Marcus B." default in AsyncStorage on existing
-// installs so the new operator default (Jana Hazimeh) applies on next hydrate.
-const STORAGE_KEY = 'aura.settings.v2';
+// Versioned key so default-value bumps re-apply on next hydrate.
+const STORAGE_KEY = 'symbion.settings.v1';
 
 interface Persisted {
   haptics: boolean;
@@ -24,7 +23,7 @@ interface SettingsState extends Persisted {
 const DEFAULTS: Persisted = {
   haptics: true,
   operatorName: 'Jana Hazimeh',
-  operatorRole: 'HackMI 2026 demo',
+  operatorRole: 'Symbion operator',
 };
 
 async function save(s: Persisted): Promise<void> {

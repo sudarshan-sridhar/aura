@@ -1,24 +1,24 @@
 {
   "expo": {
-    "name": "AURA",
-    "slug": "aura",
+    "name": "Symbion",
+    "slug": "symbion",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "scheme": "aura",
+    "scheme": "symbion",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.aura.app",
+      "bundleIdentifier": "com.symbion.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "AURA uses the microphone to send voice commands to your robot.",
+        "NSMicrophoneUsageDescription": "Symbion uses the microphone to send voice commands to your robots.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         }
       }
     },
     "android": {
-      "package": "com.aura.app",
+      "package": "com.symbion.app",
       "permissions": [
         "RECORD_AUDIO",
         "INTERNET"
@@ -29,7 +29,7 @@
       [
         "expo-av",
         {
-          "microphonePermission": "AURA uses the microphone to send voice commands to your robot."
+          "microphonePermission": "Symbion uses the microphone to send voice commands to your robots."
         }
       ],
       "expo-asset",

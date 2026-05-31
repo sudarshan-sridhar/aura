@@ -1,4 +1,4 @@
-// SESSIONS — list of past chats per robot. Segmented filter (All / Frankie).
+// SESSIONS — list of past chats per robot. Segmented filter (All / Noma).
 // Pull-to-refresh hits GET /api/chat/sessions.
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -12,14 +12,21 @@ import { TopBar } from '../components/TopBar';
 import { Ico } from '../components/icons/Ico';
 import { SessionsEmpty } from '../components/SessionsEmpty';
 import { listSessions, type SessionSummary } from '../api/chat';
+import { usePiStore } from '../store/piStore';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+
+const LLM_LABEL: Record<string, string> = {
+  claude: 'Claude', gemini: 'Gemini', both: 'Both', compete: 'Compete',
+};
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 interface Props { navigation: Nav }
 
 export const SessionsScreen: React.FC<Props> = ({ navigation }) => {
-  const [active, setActive] = useState<number>(1); // Frankie filled by default
+  const activeLlm = usePiStore((s) => s.activeLlm);
+  const llmLabel = activeLlm ? (LLM_LABEL[activeLlm] ?? activeLlm) : 'Brain';
+  const [active, setActive] = useState<number>(1); // Noma filled by default
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -50,7 +57,7 @@ export const SessionsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.kicker}>HISTORY</Text>
           <Text style={styles.display}>Sessions</Text>
           <View style={styles.seg}>
-            {['All robots', 'Frankie'].map((opt, i) => (
+            {['All robots', 'Noma'].map((opt, i) => (
               <Pressable key={opt} onPress={() => setActive(i)}>
                 <View
                   style={[
@@ -74,7 +81,7 @@ export const SessionsScreen: React.FC<Props> = ({ navigation }) => {
 
         {loaded && sessions.length === 0 ? (
           <SessionsEmpty
-            onStart={() => navigation.navigate('Chat', { robotName: 'Frankie' })}
+            onStart={() => navigation.navigate('Chat', { robotName: 'Noma' })}
           />
         ) : (
           <View style={{ paddingHorizontal: 12, paddingTop: 12 }}>
@@ -83,7 +90,8 @@ export const SessionsScreen: React.FC<Props> = ({ navigation }) => {
                 key={s.session_id}
                 first={i === 0}
                 summary={s}
-                onPress={() => navigation.navigate('Chat', { robotName: 'Frankie', sessionId: s.session_id })}
+                llmLabel={llmLabel}
+                onPress={() => navigation.navigate('Chat', { robotName: 'Noma', sessionId: s.session_id })}
               />
             ))}
           </View>
@@ -96,8 +104,9 @@ export const SessionsScreen: React.FC<Props> = ({ navigation }) => {
 const SessionRow: React.FC<{
   summary: SessionSummary;
   first: boolean;
+  llmLabel: string;
   onPress: () => void;
-}> = ({ summary, first, onPress }) => (
+}> = ({ summary, first, llmLabel, onPress }) => (
   <Pressable onPress={onPress} style={[styles.row, !first && styles.rowTopBorder]}>
     <View style={styles.robotDot} />
     <View style={{ flex: 1 }}>
@@ -105,14 +114,14 @@ const SessionRow: React.FC<{
         {summary.first_user_message ?? 'New conversation'}
       </Text>
       <View style={styles.rowMeta}>
-        <Text style={styles.rowMetaName}>Frankie</Text>
+        <Text style={styles.rowMetaName}>Noma</Text>
         <Text style={styles.sep}> · </Text>
         <Text style={styles.rowMetaTime}>{formatAgo(summary.last_updated)}</Text>
       </View>
     </View>
     <View style={styles.badge}>
       <View style={styles.badgeDot} />
-      <Text style={styles.badgeText}>Granite</Text>
+      <Text style={styles.badgeText}>{llmLabel}</Text>
     </View>
     <Ico name="chevR" size={16} color={colors.faint} />
   </Pressable>

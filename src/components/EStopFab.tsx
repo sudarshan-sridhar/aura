@@ -11,9 +11,10 @@ import { useSettingsStore } from '../store/settingsStore';
 interface Props {
   bottom?: number;
   right?: number;
+  left?: number;
 }
 
-export const EStopFab: React.FC<Props> = ({ bottom = 24, right = 16 }) => {
+export const EStopFab: React.FC<Props> = ({ bottom = 24, right = 16, left }) => {
   const [open, setOpen] = useState(false);
   const haptics = useSettingsStore((s) => s.haptics);
 
@@ -32,7 +33,7 @@ export const EStopFab: React.FC<Props> = ({ bottom = 24, right = 16 }) => {
         style={({ pressed }) => [
           styles.fab,
           shadow.estop,
-          { bottom, right },
+          left != null ? { bottom, left } : { bottom, right },
           pressed && { transform: [{ scale: 0.97 }] },
         ]}
       >

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { usePiStore } from './src/store/piStore';
 import { useSettingsStore } from './src/store/settingsStore';
-import { useAuraFonts } from './src/theme/fonts';
+import { useSymbionFonts } from './src/theme/fonts';
 import { colors } from './src/theme/tokens';
 
 const queryClient = new QueryClient({
@@ -33,7 +33,7 @@ const navTheme = {
 };
 
 export default function App(): React.ReactElement {
-  const fontsLoaded = useAuraFonts();
+  const fontsLoaded = useSymbionFonts();
 
   useEffect(() => {
     void usePiStore.getState().loadPiUrl();

@@ -1,6 +1,6 @@
-// AURA Drawer. Wordmark + tagline header, operator chip, 5 menu items each
+// Symbion Drawer. Wordmark + tagline header, operator chip, 5 menu items each
 // with a 32px Ico tile. First item highlighted in tealDim + tealEdge to imply
-// press state. Items 2..5 are Alert.alert stubs for the HackMI demo.
+// press state. Items 2..5 are Alert.alert stubs for the demo.
 
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -37,15 +37,15 @@ export const DrawerContent: React.FC<DrawerContentComponentProps> = () => {
     },
     {
       icon: 'cube',
-      label: 'Supported models',
-      sub: 'Frankie + 3 in development',
-      onPress: () => Alert.alert('Models', 'Frankie is the first supported model. Three more are in development.'),
+      label: 'Robots',
+      sub: 'Noma + Nyxie',
+      onPress: () => Alert.alert('Robots', 'Noma is the rolling arm. Nyxie is the walking hexapod. One brain runs both.'),
     },
     {
       icon: 'gear',
       label: 'Servo configurations',
       sub: 'Advanced per-robot calibration',
-      onPress: () => Alert.alert('Servo configurations', 'Calibration lives on the robot. Edit via the backend.'),
+      onPress: () => Alert.alert('Servo configurations', 'Calibration lives on each robot. Edit via the orchestrator.'),
     },
     {
       icon: 'info',
@@ -54,9 +54,9 @@ export const DrawerContent: React.FC<DrawerContentComponentProps> = () => {
     },
     {
       icon: 'sparkle',
-      label: 'About AURA',
+      label: 'About Symbion',
       sub: 'Version · license · acknowledgements',
-      onPress: () => Alert.alert('About AURA', 'AURA · Autonomous Unified Robotic Actions\nBuilt for HackMI 2026.'),
+      onPress: () => Alert.alert('About Symbion', 'Symbion · Two robots, one brain\nBuilt for QuackHacks.'),
     },
   ];
 
@@ -64,7 +64,7 @@ export const DrawerContent: React.FC<DrawerContentComponentProps> = () => {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.brand}>
         <Wordmark size={18} />
-        <Text style={styles.tagline}>Autonomous Unified Robotic Actions</Text>
+        <Text style={styles.tagline}>Two robots, one brain</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 12 }}>
@@ -109,7 +109,7 @@ export const DrawerContent: React.FC<DrawerContentComponentProps> = () => {
       </ScrollView>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>v1.4.2 · build 1042</Text>
+        <Text style={styles.footerText}>Symbion 0.1.0</Text>
       </View>
     </SafeAreaView>
   );

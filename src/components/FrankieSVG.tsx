@@ -10,11 +10,11 @@ interface Props {
 }
 
 /**
- * Side-view schematic of Frankie. Five tap zones: base (rotational pedestal),
+ * Side-view schematic of the arm. Five tap zones: base (rotational pedestal),
  * shoulder (upper-arm hinge), elbow, wrist, gripper. The selected part
  * pulses with the accent color; others render in muted panel tones.
  */
-export const FrankieSVG: React.FC<Props> = ({ selected, onSelect }) => {
+export const ArmSchematicSVG: React.FC<Props> = ({ selected, onSelect }) => {
   const fillFor = (part: Joint | 'gripper'): string =>
     selected === part ? colors.accent : colors.panel2;
   const strokeFor = (part: Joint | 'gripper'): string =>

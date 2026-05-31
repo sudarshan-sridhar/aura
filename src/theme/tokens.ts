@@ -1,40 +1,42 @@
-// AURA design tokens — dark theme only. Single accent (teal #4DD0E1).
-// Mirrors the design handoff `A` object from aura-tokens.jsx.
+// Symbion design tokens — dark theme only. Single bioluminescent teal accent
+// (#3DE0C8) over deep blue-black surfaces. "Two robots, one brain": the palette
+// reads cool, technical, and alive. The teal token names are preserved so the
+// rest of the app keeps compiling; only the values shift to the Symbion hue.
 
 import { Platform } from 'react-native';
 
 export const colors = {
-  // surfaces
-  bg: '#0F1115',
-  surface: '#1A1D24',
-  surface2: '#232732',
-  hairline: 'rgba(232,234,237,0.06)',
-  hairlineStrong: 'rgba(232,234,237,0.10)',
+  // surfaces — deep blue-black, slightly cooler than neutral grey
+  bg: '#0B0E12',
+  surface: '#151A21',
+  surface2: '#1F2630',
+  hairline: 'rgba(224,236,238,0.07)',
+  hairlineStrong: 'rgba(224,236,238,0.12)',
 
   // text
-  text: '#E8EAED',
-  muted: '#9AA0A6',
-  faint: 'rgba(154,160,166,0.55)',
+  text: '#E9EEF0',
+  muted: '#93A0A6',
+  faint: 'rgba(147,160,166,0.55)',
 
-  // accent
-  teal: '#4DD0E1',
-  tealDim: 'rgba(77,208,225,0.14)',
-  tealEdge: 'rgba(77,208,225,0.35)',
+  // accent — Symbion bioluminescent teal
+  teal: '#3DE0C8',
+  tealDim: 'rgba(61,224,200,0.14)',
+  tealEdge: 'rgba(61,224,200,0.36)',
 
   // semantic
   red: '#E5484D',
-  green: '#34C759',
+  green: '#3DDC84',
   amber: '#F5A623',
 
   // legacy aliases (kept so existing imports keep compiling)
-  panel: '#1A1D24',
-  panel2: '#232732',
-  accent: '#4DD0E1',
-  accentDim: 'rgba(77,208,225,0.14)',
+  panel: '#151A21',
+  panel2: '#1F2630',
+  accent: '#3DE0C8',
+  accentDim: 'rgba(61,224,200,0.14)',
   danger: '#E5484D',
-  ok: '#34C759',
+  ok: '#3DDC84',
   warn: '#F5A623',
-  border: 'rgba(232,234,237,0.06)',
+  border: 'rgba(224,236,238,0.07)',
 } as const;
 
 // Aliases for design naming.

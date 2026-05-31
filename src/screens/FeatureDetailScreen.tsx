@@ -19,8 +19,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'FeatureDetail'>;
 export const FeatureDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const f = getFeature(route.params.id);
 
-  const useWithFrankie = () => {
-    navigation.navigate('Chat', { robotName: 'Frankie', starter: f.starter });
+  const useWithNoma = () => {
+    navigation.navigate('Chat', { robotName: 'Noma', starter: f.starter });
   };
 
   return (
@@ -39,7 +39,7 @@ export const FeatureDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           <Text style={[styles.body, { marginTop: 12 }]}>{f.body2}</Text>
 
           <View style={styles.callout}>
-            <Text style={styles.calloutKicker}>MICHIGAN IMPACT</Text>
+            <Text style={styles.calloutKicker}>WHY IT MATTERS</Text>
             <View style={styles.metricRow}>
               <Text style={styles.metricBig}>{f.metric}</Text>
               <Text style={styles.metricUnit}>{f.metricUnit}</Text>
@@ -57,8 +57,8 @@ export const FeatureDetailScreen: React.FC<Props> = ({ route, navigation }) => {
           </View>
 
           <View style={{ marginTop: 24 }}>
-            <Btn variant="primary" full icon="plus" onPress={useWithFrankie}>
-              Use this with Frankie
+            <Btn variant="primary" full icon="plus" onPress={useWithNoma}>
+              Try this with Noma
             </Btn>
           </View>
           <Text style={styles.foot}>Opens a new chat, seeded with the starter prompt.</Text>

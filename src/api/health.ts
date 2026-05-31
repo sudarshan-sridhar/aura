@@ -8,7 +8,7 @@ export interface HealthResponse {
   workspace: boolean;
   kinematics: boolean;
   claude: boolean;
-  granite: boolean;
+  gemini: boolean;
   router: boolean;
 }
 

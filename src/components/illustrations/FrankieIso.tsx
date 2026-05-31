@@ -1,5 +1,4 @@
-// Small isometric Frankie render — used on the Home hero card.
-// Ports the SVG from design/aura-screen-home.jsx FrankieRender().
+// Small isometric robot render — used on the Home hero card.
 
 import React from 'react';
 import { View } from 'react-native';
@@ -13,7 +12,7 @@ interface Props {
   height?: number;
 }
 
-export const FrankieIso: React.FC<Props> = ({ width = 122, height = 240 }) => (
+export const RobotIso: React.FC<Props> = ({ width = 122, height = 240 }) => (
   <View
     style={{
       width,
@@ -69,4 +68,4 @@ export const FrankieIso: React.FC<Props> = ({ width = 122, height = 240 }) => (
   </View>
 );
 
-export default FrankieIso;
+export default RobotIso;

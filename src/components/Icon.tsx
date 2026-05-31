@@ -1,5 +1,4 @@
-// Custom 24x24 icon set mirroring `Ico` from aura-tokens.jsx.
-// Stroke 1.6 default, round caps. No emoji anywhere in the app.
+// Custom 24x24 icon set. Stroke 1.6 default, round caps.
 
 import React from 'react';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';

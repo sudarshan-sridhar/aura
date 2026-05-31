@@ -18,7 +18,7 @@ export const EStopButton: React.FC<Props> = ({ floating = true }) => {
   const onPress = () => {
     Alert.alert(
       'Emergency stop?',
-      'This cuts servo PWM immediately. You will need to clear the e-stop before Frankie moves again.',
+      'This cuts servo PWM immediately. You will need to clear the e-stop before the robots move again.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

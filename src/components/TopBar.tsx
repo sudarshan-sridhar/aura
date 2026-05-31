@@ -1,4 +1,4 @@
-// AURA TopBar — hamburger (or back) / center wordmark or title / right glyphs.
+// Symbion TopBar — hamburger (or back) / center wordmark or title / right glyphs.
 // Uses safe-area inset for the top so the bar drops below the status bar.
 
 import React from 'react';

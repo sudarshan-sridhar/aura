@@ -1,10 +1,15 @@
 import { create } from 'zustand';
+import type { CommandPlan } from '../api/symbion';
 
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   modelUsed?: string;
+  // Robot the brain chose to act, surfaced as a small label on the bubble.
+  robot?: string;
+  // Full plan returned by /api/command (reasoning, action, params, etc.).
+  plan?: CommandPlan;
   timestamp: number;
 }
 
